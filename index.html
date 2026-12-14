@@ -1,0 +1,793 @@
+<!doctype html><html lang=zh><meta charset=utf-8><title>星の糸 | HIKARI • Revue Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030411;color:#f5f7ff;font:14px system-ui;overflow:hidden;user-select:none}canvas,main{position:absolute;inset:0;width:100%;height:100%}main{pointer-events:none;background:radial-gradient(ellipse,transparent 56%,#00051a88)}
+header,footer,aside,#info{position:absolute;left:4%;letter-spacing:2px}header{top:6%;font:italic 21px Georgia}small{font:11px system-ui;letter-spacing:4px;color:#93dcff}aside{left:auto;right:4%;top:6%;text-align:right;font:26px Georgia}footer{bottom:6%;font-size:13px}#info{bottom:6%;left:auto;right:4%;font-size:12px;color:#c7e6ff}
+#aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(45deg);width:13px;height:13px;border:1px solid white;box-shadow:0 0 6px #55dfff}#aim:after{content:'';position:absolute;inset:4px;background:white}
+#menu{position:absolute;inset:0;background:linear-gradient(90deg,#030616fa,#04081acc 29%,transparent 70%);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:7%;cursor:pointer}
+h1{font:64px Georgia,serif;letter-spacing:9px;margin:14px 0}p{line-height:2.1;letter-spacing:1px;color:#ddedff}b{color:#8aeaff;font-weight:500}button{margin:14px 0 24px;padding:15px 42px;background:#e5f7ff;color:#101733;border:0;letter-spacing:5px;cursor:pointer}button:hover{background:#87dcff}#note{position:absolute;top:23%;width:100%;text-align:center;letter-spacing:5px;text-shadow:0 2px 5px #000}
+
+#hud{position:absolute;left:4%;top:46%;width:min(19vw,205px);color:#b5efff;font:12px system-ui;letter-spacing:2px;text-shadow:0 1px 4px #001021}
+#track{margin-top:8px;background:#061125bf;border:1px solid #a6ddfda8;height:11px;padding:2px}
+#fillBar{height:100%;background:#a5edff;box-shadow:0 0 10px #51d5ff;transform-origin:left}
+#diamond{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 3px #00486b)}
+#readout{float:right}
+main:has(#diamond:not([hidden])) #aim{visibility:hidden}
+#diamond[hidden],#hud[hidden]{display:none}
+
+
+#marker{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#ffe8ad;font:600 12px system-ui;text-shadow:0 1px 4px black;white-space:nowrap}
+#pointer{display:block;font:23px/26px system-ui;color:#ffda83;filter:drop-shadow(0 1px 3px #120e20)}
+#range{display:inline-block;background:#070c20bc;padding:3px 8px;border-radius:4px}
+#alt{font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #070b19}
+#alt small{letter-spacing:1.6px}
+
+#menu{padding:4% 7%;overflow:auto;cursor:default;background:linear-gradient(90deg,#04071afc,#04071ae6 34%,transparent 78%)}
+h1{font-size:clamp(35px,7vh,68px);margin:1vh 0}
+p{line-height:1.85;margin:1vh 0}
+#pick{display:flex;gap:10px;margin:2.5vh 0 1vh}
+#pick button{margin:0;padding:12px 18px;color:#d1deed;background:#131e38d9;border:1px solid #546689;letter-spacing:2px}
+#pick button.chosen{background:#193656;color:#b8eeff;border-color:#87deff}
+#pick #ka.chosen{background:#53172f;color:#ffe2d7;border-color:#ff899e}
+#go{margin:1vh 0 2vh}
+#duel{position:absolute;top:4%;left:50%;transform:translateX(-50%);text-align:center;background:#060b1cba;border-top:1px solid #ffdc93;padding:7px 19px;white-space:nowrap;letter-spacing:2px;font-size:13px}
+#foe{position:absolute;text-align:center;transform:translate(-50%,-50%);font:600 12px system-ui;color:#ffb8b8;white-space:nowrap;text-shadow:0 1px 4px black}
+#arrow{display:block;font-size:20px;line-height:20px}
+#tag{padding:3px 7px;background:#23091bc9}
+#motor{position:absolute;bottom:11%;left:4%;letter-spacing:2px;font-size:12px;color:#ffd6aa;text-shadow:0 1px 4px black}
+#report{font-size:16px;color:#ffe3a2;letter-spacing:3px}
+@media(max-height:630px){#menu{justify-content:flex-start}p{font-size:12px}#pick{margin-top:8px}}
+
+#duel{padding:0;border:0;background:#070c20eb;font-variant-numeric:tabular-nums;letter-spacing:1px;box-shadow:0 4px 22px #0004}
+#duel:not([hidden]){display:flex;align-items:stretch}
+.team{display:flex;align-items:center;justify-content:space-between;gap:16px;width:136px;padding:7px 13px;color:#e3edff;border-top:2px solid #7787a1}
+.team strong{font-size:15px;letter-spacing:2px}
+.team small{display:block;margin-top:2px;font-size:10px;color:inherit;letter-spacing:1px}
+.team span{font:600 24px system-ui}
+.team.gold{color:#ffda72;border-color:#ffc64f;background:linear-gradient(#b679203d,#50290926);text-shadow:0 0 10px #ffb82955}
+#legTime{align-self:center;width:82px;color:white;font-size:14px}
+@media(max-width:900px){#duel{top:13%;transform:translateX(-50%) scale(.84)}}
+</style>
+<canvas id=c></canvas><main><header id=hero>✦ &nbsp;HIKARI　<small>神楽ひかり</small></header><div id=duel hidden><div id=leftTeam class=team><div><strong id=leftName></strong><small id=leftRole></small></div><span id=leftScore></span></div><div id=legTime></div><div id=rightTeam class=team><span id=rightScore></span><div><strong id=rightName></strong><small id=rightRole></small></div></div></div><div id=foe hidden><span id=arrow></span><span id=tag></span></div><div id=motor></div><aside id=alt></aside><div id=marker hidden><span id=pointer></span><span id=range></span></div><footer><span id=mode></span></footer><div id=info>Tab 变身　 F5 视角　 R 重开　 Esc 暂停</div><div id=aim></div><div id=hud hidden><span id=readout></span>剑气　/　CHARGE<div id=track><div id=fillBar></div></div></div>
+<svg id=diamond hidden width="46" height="46" viewBox="0 0 46 46" fill="none" stroke-width="3" stroke-linejoin="round"><path stroke="#344c65" d="M23 3L43 23 23 43 3 23Z"/><path id=edge stroke="#a6eeff" pathLength="100" stroke-dasharray="100 100" d="M23 3L43 23 23 43 3 23Z"/></svg><div id=note></div></main>
+<div id=menu><small>REVUE　 /　 02　　✦　　CHASE</small><h1>星の糸</h1><small>少女☆歌劇　 /　 双人追逐战</small><div id=pick><button id=hi class=chosen>神乐光　/　飞索</button><button id=ka>爱城华恋　/　踏空</button></div><div id=report></div>
+<p><b>Tab</b>　变身开战　 ·　 <b>F5</b>　切换视角　 ·　 <b>WASD</b>　移动<br><span id=guide></span><br><b>左键</b>　轻点小剑气阻碍追兵，蓄满 1 秒可得分、断柱　 ·　 <b>Esc</b>　暂停选角<br><b>追击</b>　贴近至 2.6 米或满蓄力命中得分<br><b>逃脱</b>　坚持 24 秒得分，剑气可击退追兵<br>落入虚空则对方得 1 分。每轮攻守互换，先得 5 分获胜</p>
+<button id=go>进入舞台　▷</button><small>FAN GAME　 /　 FREE DEMO　0.10</small></div>
+<script>
+const G=c.getContext('webgl2',{antialias:true}),{sin:S,cos:C,PI,random:r,hypot:H}=Math,T=PI*2
+if(!G)menu.innerHTML='请在支持 WebGL 2 的桌面浏览器中开启硬件加速'
+let prog=G.createProgram()
+function shader(type,src){let s=G.createShader(type);G.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);G.compileShader(s);if(!G.getShaderParameter(s,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(s));G.attachShader(prog,s)}
+shader(G.VERTEX_SHADER,`
+in vec3 pos,col; out vec3 v,w;uniform vec3 eye,R,U,F;uniform float aspect;
+void main(){vec3 d=pos-eye;float z=dot(d,F);gl_Position=vec4(dot(d,R)*1.56/aspect,dot(d,U)*1.56,z*1.00075-.24,z);v=col;w=pos;}`)
+shader(G.FRAGMENT_SHADER,`
+in vec3 v,w;out vec4 o;uniform vec3 eye;uniform float time,visibility,cutaway;
+void main(){
+vec3 d=w-eye;float l=length(d);vec3 k=v;if(cutaway>0. && l<cutaway && length(w.xz)>28.7 && w.y>eye.y-.45)discard;
+if(v.r<0.){
+float a=sin(w.z*12.+sin(w.x*3.+time)+time*2.)*.4+sin(w.z*27.-time)*.2;
+float f=sin(atan(w.x,w.z)*24.+a);
+k=vec3(.018,.084,.19)+vec3(.16,.42,.66)*pow(max(0.,f),14.)*(.5+a*.65)+vec3(.04,.13,.21)*a;
+}
+float b=length(eye.xz+d.xz*clamp(-dot(eye.xz,d.xz)/max(.001,dot(d.xz,d.xz)),0.,1.));
+float light=exp(-b*b*.045)*min(l*.008,.1)*exp(-max(eye.y-35.,0.)*.06);
+float beam=0.;
+for(int i=0;i<16;i++){vec3 point=eye+normalize(d)*min(l,32.)*((float(i)+.5)/16.);beam+=(1.-smoothstep(1.2,4.3,length(point.xz)))*(1.-smoothstep(10.,32.,point.y));}
+light+=beam*.0034*min(32.,l);
+o=vec4(mix(k,vec3(.009,.012,.042),smoothstep(45.,113.,l))+vec3(.61,.82,1.)*light,1.);o.rgb*=visibility;
+}`)
+G.linkProgram(prog);G.useProgram(prog);G.enable(G.DEPTH_TEST);G.clearColor(.008,.011,.038,1)
+function uni(n,...v){G['uniform'+v.length+'f'](G.getUniformLocation(prog,n),...v)}
+const add=(a,b,s=1)=>a.map((x,i)=>x+b[i]*s),sub=(a,b,s=1)=>add(a,b,-s),mul=(a,s)=>a.map(x=>x*s),len=a=>H(...a),unit=a=>mul(a,1/(len(a)||1)),dot=(a,b)=>a.reduce((t,x,i)=>t+x*b[i],0),cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],Y=[0,1,0],X=[1,0,0],O=[0,0,0],rad=(a,d,y=0)=>[S(a)*d,y,C(a)*d],clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+let data=new Float32Array(6000000),n=0,colors={}
+function rgb(k){return typeof k!='number'?k:colors[k]??=[k>>16&255,k>>8&255,k&255].map(x=>x/255)}
+function pt(p,k){data[n++]=p[0];data[n++]=p[1];data[n++]=p[2];data[n++]=k[0];data[n++]=k[1];data[n++]=k[2]}
+function tri(a,b,c,k){k=rgb(k);pt(a,k);pt(b,k);pt(c,k)}
+function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k)}
+function rod(a,b,s,k,h=s,m=6){
+let f=unit(sub(b,a)),u=unit(cross(f,Math.abs(f[1])>.95?X:Y)),v=cross(f,u),p,q
+for(let i=0;i<=m;i++){let t=T*i/m,e=add(mul(u,C(t)),v,S(t)),l=add(a,e,s),j=add(b,e,h)
+if(i){quad(p,q,j,l,mul(rgb(k),.82+.17*C(t-1)));tri(b,q,j,k);tri(a,p,l,k)}p=l;q=j}}
+function line(a,b,s,k){let u=mul(unit(cross(sub(b,a),Math.abs(a[1]-b[1])<.01?Y:X)),s);quad(add(a,u),add(b,u),sub(b,u),sub(a,u),k);u=mul(unit(cross(sub(b,a),u)),s);quad(add(a,u),add(b,u),sub(b,u),sub(a,u),k)}
+function ring(p,d,s,k,m=96){for(let i=0;i<m;i++){let a=i*T/m,b=a+T/m;quad(add(p,rad(a,d)),add(p,rad(b,d)),add(p,rad(b,d+s)),add(p,rad(a,d+s)),k)}}
+const ice=0x88eeff,gold=0xffce7a,white=0xf5faff,red=0xef2743,navy=0x15204b
+function arena(){
+ring([0,-1,0],10,32,[-1,0,0])
+rod([0,-1.3,0],[0,-.075,0],13,0x344361,13,128)
+for(let i=0;i<160;i++){let a=i*T/160,b=a+T/160;tri([0,.003,0],rad(a,13,.003),rad(b,13,.003),mul([.72,.81,.96],.47+.53*(i%2?1:.96)))}
+for(let i=0;i<50;i++)ring([0,.007,0],i*.15,.15,mul([.93,.97,1],1-i*.004),96)
+for(let d of [2.5,2.58,6.2,7.35,10.6,12.45,12.8])ring([0,.014,0],d,.045,d>12?white:0x657ea9)
+for(let i=0;i<24;i++){let a=i*T/24;tri(rad(a-.035,10.6,.016),rad(a+.035,10.6,.016),rad(a,i%3?11.3:12.3,.016),gold);if(i%3==0)tri(rad(a-.24,2.54,.016),rad(a+.24,2.54,.016),rad(a,6.2,.016),0x809cc7)}
+for(let j=0;j<24;j++){let d=29+j*.59,y=j*.52-1
+ring([0,y,0],d,.66,0x192143)
+for(let i=0;i<288;i++){let a=i*T/288,b=a+.017;quad(rad(a,d,y),rad(b,d,y),rad(b,d,y-.55),rad(a,d,y-.55),0x10142a)
+if(i%12<10)quad(rad(a,d+.3,y),rad(b,d+.3,y),rad(b,d+.39,y+.59),rad(a,d+.39,y+.59),mul(rgb(j%8?0x54203d:0x922647),.46+r()*.54))
+else if(i%12==11)line(rad(a,d,y+.02),rad(b,d,y+.02),.03,gold)}
+if(j%8==7){ring([0,y+.66,0],d,.15,gold);ring([0,y+.73,0],d,.08,white)}}
+for(let i=0;i<72;i++){let a=T*i/72;rod(rad(a,43,10),rad(a,43,18),.22,0x243059);line(rad(a,42.7,11),rad(a,42.7,16),.055,i%3?ice:gold)}
+let t=[-10,-1,22];rod(t,add(t,Y,34),3.2,white,2.85,8)
+for(let j=0;j<8;j++){let a=j*T/8;line(add(t,rad(a,3.22)),add(t,rad(a,2.87,34)),.07,gold)}
+for(let y of [1,2,28,32,34])rod(add(t,Y,y),add(t,Y,y+.35),3.45,y==28?gold:white,3.45,8)
+}
+function buffer(){let b=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,b);G.bufferData(G.ARRAY_BUFFER,data.subarray(0,n),G.STATIC_DRAW);let count=n/6;n=0;return [b,count]}
+function draw([b,count]){G.bindBuffer(G.ARRAY_BUFFER,b);for(let i=0;i<2;i++){let a=G.getAttribLocation(prog,i?'col':'pos');G.enableVertexAttribArray(a);G.vertexAttribPointer(a,3,G.FLOAT,false,24,i*12)}G.drawArrays(G.TRIANGLES,0,count)}
+arena();let stage=buffer(),dynamic=buffer()[0]
+let fadeTime=0,stageAlpha=1;let origin=[0,0,0],returning=false,sky=1;let started=false,chargeStart=0,pending=false,ignoreUntil=0;let p=[0,0,-6],v=O,yaw=0,pitch=.11,first=false,battle=false,active=false,time=0,eye,F,R,U,keys={},hook=null,charge=0,charging=false,flash=0,notice=0,air=0,walk=0,flight=0,shots=[],bits=[],blocks=new Map(),best=0
+const stars=Array.from({length:1300},()=>[rad(r()*T,13.1+r()*15.8,-.95),r()*7]),dust=Array.from({length:700},()=>[rad(r()*T,25+r()*60,r()*80-14),r()*7])
+function radiusAt(x){return H(x[0]-origin[0],x[2]-origin[2])}
+function ground(x){
+let d=radiusAt(x)
+if(d<=13)return .017
+if(d<29)return -1
+if(d<=43.16)return Math.min(23,Math.floor((d-29)/.59))*.52-1+.59
+return -Infinity}
+let karen=false,camLift=0,deltaX=0,deltaY=0
+function camera(){
+R=rad(yaw+PI/2,1);F=rad(yaw,C(pitch),S(pitch));U=cross(F,R)
+
+eye=add(p,Y,1.58+camLift)
+if(!started){eye=[-4,6.2,-18];F=unit([.49,-.24,1]);R=unit(cross(Y,F));U=cross(F,R);return}
+if(!first){
+let boom=add(mul(R,.88+.31*Math.max(0,F[1])),F,-3.65)
+eye=add(eye,boom)
+let d=radiusAt(eye),low=-.69+1.02*(1-ease((d-12)/2))
+// A continuous ramp keeps the boom off tread edges and prevents discrete zoom jumps.
+let ramp=clamp((d-28.45)/.59,0,24)*.52-.61
+let base=Math.max(low,ramp)
+let floorWeight=(1-ease((d-43.2)/3))*(1-ease((-p[1]-1)/3))
+let minY=Math.min(base,p[1]+camLift+1.05)
+eye[1]+=Math.max(0,minY-eye[1])*floorWeight
+}}
+function mouseStep(dt){
+let budget=dt*5.5,dx=clamp(deltaX,-budget,budget),dy=clamp(deltaY,-budget,budget)
+yaw+=dx;pitch=clamp(pitch+dy,-1.53,1.53)
+deltaX-=dx;deltaY-=dy
+if(pitch>=1.53&&deltaY>0||pitch<=-1.53&&deltaY<0)deltaY=0}
+
+function message(s){note.textContent=s;notice=1.45}
+let ac
+function sound(a,b,d=.25){if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=a;o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}
+function burst(x,k,num=30){for(let i=0;i<num;i++)bits.push({x,u:rad(r()*T,r()*6,r()*9-2),k,t:.35+r()*.6})}
+
+const floorY=23
+function spawn(i,j,l,renew=false){
+let x=[i*32+r()*10-5,41+j*26+r()*6,l*32+r()*10-5],s=1.8+r()*1.55,h=39+r()*21
+let away=unit(sub(x,p)),axis
+for(let a=0;a<24;a++){
+axis=unit(rad(r()*T,1,r()*2.6-1.3))
+if(Math.abs(dot(axis,away))<.48&&Math.abs(dot(axis,unit(x)))<.68)break
+if(a==23)axis=unit(cross(away,Math.abs(away[1])>.95?X:Y))
+}
+if(!i&&!j&&l===1&&!renew){x=[0,38,25];axis=unit([1,.27,-.16]);h=49;s=2.75}
+x[1]=Math.max(x[1],27+s+Math.abs(axis[1])*h*.5)
+return {x,s,h,axis,m:Math.ceil(h/3.7),k:r()<.5?0xc43338:0xaa2434,g:1,fall:0,i,j,l}}
+function populate(){
+let [a,b,d]=[Math.round(p[0]/32),Math.max(0,Math.round((p[1]-41)/26)),Math.round(p[2]/32)]
+for(let [k,q] of blocks)if(q!==hook?.q&&(Math.abs(q.i-a)>4||Math.abs(q.l-d)>4||Math.abs(q.j-b)>5))blocks.delete(k)
+for(let i=a-3;i<=a+3;i++)for(let j=Math.max(0,b-4);j<=b+4;j++)for(let l=d-3;l<=d+3;l++){
+let k=[i,j,l].join()
+if(blocks.has(k)||(!i&&!j&&!l))continue
+if(Math.abs(S(i*358+j*223+l*173)*151.7%1)<.49&&!(i==0&&l==1&&j==0))continue
+blocks.set(k,spawn(i,j,l))}}
+populate()
+// Closest points on a finite beam axis and a ray or wave segment.
+function closest(q,o,f,lo,hi){
+let w=sub(q.x,o),b=dot(q.axis,f),t=clamp((b*dot(w,f)-dot(w,q.axis))/Math.max(.00001,1-b*b),-q.h*.48,q.h*.48)
+let u=clamp(dot(w,f)+b*t,lo,hi)
+t=clamp(b*u-dot(w,q.axis),-q.h*.48,q.h*.48)
+let x=add(q.x,q.axis,t),z=add(o,f,u)
+return {x,z,u,d:len(sub(x,z))}}
+
+function target(){
+let best=null,min=Infinity
+for(let q of blocks.values()){
+if(q.g<1||q.fall||len(sub(q.x,eye))>129)continue
+let m=closest(q,eye,F,0,98)
+if(m.u<1||m.u>97||m.d>q.s*1.1+.065*m.u+.25)continue
+let score=Math.max(0,m.d-q.s)/m.u+.008*m.d/m.u+.000045*m.u
+if(score<min){best={q,x:m.x};min=score}}
+return best}
+function cast(auto,queued){
+if(returning)return
+camera()
+let h=queued||target()
+if(!h||h.q.fall){message('准星靠近浮柱后再试');return}
+if(auto&&p[1]<floorY){message('先用右键升空');return}
+
+let d=len(sub(h.x,p));if(!auto&&d<=h.q.s+8){message('距离过近');return}hook={...h,auto,t:0,delay:d/155,r:d,travel:Math.min(Math.max(0,d-h.q.s-8),55)}
+sound(1320,340)}
+
+function home(){camLift=deltaX=deltaY=0;fadeTime=0;stageAlpha=1;origin=[0,0,0];returning=false;sky=1;p=[0,0,-6];v=O;hook=null;pending=false;pitch=.11;yaw=0;air=0;flight=0;shots=[];charging=false;charge=0;populate();message('再演　✦　舞台中央')}
+function pause(){deltaX=deltaY=0;active=false;menu.style.display='flex';keys={};pending=false;charging=false;charge=0;hook=null;go.textContent=finished?'再演　▷':'继续演出　▷'}
+go.onclick=()=>{if(finished)choose(karen);ac??=new AudioContext();ac.resume();c.requestPointerLock()}
+document.onpointerlockchange=()=>{if(document.pointerLockElement===c){started=true;ignoreUntil=performance.now()+80;active=true;menu.style.display='none';message(battle?(hunter?'追击　✦　接近对手':'逃脱　✦　拉开距离'):'Tab　变身开始追逐')}else pause()}
+document.onpointerlockerror=()=>go.textContent='请用桌面浏览器单独打开'
+onblur=()=>{if(active){document.exitPointerLock();pause()}}
+onmousemove=e=>{
+if(!active||performance.now()<=ignoreUntil||Math.max(Math.abs(e.movementX),Math.abs(e.movementY))>240)return
+deltaX=clamp(deltaX+e.movementX*.0024,-.32,.32)
+deltaY=clamp(deltaY-e.movementY*.0024,-.26,.26)}
+
+onkeydown=e=>{
+if(!active)return
+let k=e.code;if(['Tab','F5','Space'].includes(k))e.preventDefault()
+if(e.repeat)return;keys[k]=true
+if(k=='Tab'){battle=!battle;pending=false;flash=1;hook=null;charging=false;charge=0;burst(add(p,Y),battle?ice:gold,90);sound(330,1600,.7);if(battle&&!live){live=true;resetLeg()}message(battle?(karen?'空格踏空　✦　右键突刺':'按住右键牵引　✦　空格摆荡'):'聖翔音楽学園')}
+if(k=='F5')first=!first
+if(k=='KeyR'){home();resetLeg();score=[0,0];hunter=true;message('重新开始')}
+
+if(k=='Space'&&battle&&karen){jumpStar();return}
+if(k=='Space'){
+if(!battle&&!air){v=[v[0],7,v[2]];air=1}
+else if(battle){
+if(hook&&!hook.auto){camera();pending=target();if(!pending)message('请瞄准要摆荡的浮柱')}
+else if(!air||p[1]<floorY){if(!air){v=[v[0],7,v[2]];air=1}message('先瞄准上方浮柱，按住右键升空')}
+else cast(true)}}
+}
+onkeyup=e=>{keys[e.code]=false;if(e.code=='Space'){pending=false;if(hook?.auto)hook=null}}
+oncontextmenu=e=>e.preventDefault()
+function fraction(){return clamp((performance.now()-chargeStart)/1000,0,1)}
+onmousedown=e=>{if(!active||![0,2].includes(e.button))return;e.preventDefault()
+if(!battle){message('请先按 Tab 切换舞台装束');return}
+if(e.button===2&&karen){rush();return}
+if(e.button===2){if(!hook?.auto){camera();cast(false)}return}
+if(!charging){charging=true;chargeStart=performance.now();charge=0;sound(210,650,1)}}
+function releasePull(){
+if(!hook||hook.auto)return
+let chosen=pending;pending=false;hook=null
+if(chosen&&keys.Space&&p[1]>=floorY)cast(true,chosen)}
+onmouseup=e=>{if(e.button===2){releasePull();return}
+if(e.button!==0||!charging)return
+let a=fraction();charging=false;charge=0;chargeStart=0
+if(!battle||!active||finished)return
+camera()
+if(a<1){
+shots.push({small:true,x:add(eye,F,first?.85:len(sub(p,eye))+.3),f:F,u:U,r:R,blade:add(mul(R,1.65),U,.1),s:1.65,t:0})
+sound(540,175,.13);return}
+let span=8,blade=add(mul(R,span),U,.24);shots.push({blade,normal:unit(cross(F,blade)),x:add(eye,F,first?.85:len(sub(p,eye))+.3),f:F,u:U,r:R,t:0,s:span})
+sound(860,65,.5);message('满蓄力　✦　斩击')}
+
+function step(dt){
+let prevY=p[1],wasGrounded=!air;slowed=Math.max(0,slowed-dt)
+flash=Math.max(0,flash-dt);notice-=dt;if(notice<0)note.textContent=''
+
+if(charging)charge=fraction()
+let input=unit(add(mul(rad(yaw,1),(keys.KeyW?1:0)-(keys.KeyS?1:0)),R,(keys.KeyD?1:0)-(keys.KeyA?1:0)))
+boost=Math.max(0,boost-dt)
+energy=Math.min(3,energy+dt*(air?.82:2.4))
+if(!air){v=mul(input,8);walk+=len(v)*dt*1.8}
+else{
+let accel=mul(input,karen&&battle?28:hook?.auto?10:12)
+if(karen&&battle&&boost<=0){
+let glide=keys.Space&&v[1]<0
+if(glide){v=add(v,Y,dt*15);v[1]=Math.max(v[1],-8)}
+let drag=Math.exp(-dt*(glide?.95:.54));v=[v[0]*drag,v[1],v[2]*drag]}
+if(hook?.auto){let dir=unit(sub(p,hook.x));accel=sub(accel,mul(dir,dot(accel,dir)))}
+v=add(v,accel,dt);v=add(v,Y,-19*dt)
+// Free flight preserves launch velocity. Gravity and steering act independently.
+if(returning&&!hook){
+let brake=Math.exp(-2.6*dt)
+v=[v[0]*brake,Math.max(v[1],-15),v[2]*brake]}}
+if(karen&&boost>0&&battle)v=mul(dashDir,54)
+let h=hook
+if(h&&h.q.fall){hook=h=null;pending=false}
+if(h){
+h.t+=dt
+if(h.t>=h.delay){
+let f=unit(sub(h.x,p))
+if(!h.auto){
+air=1
+let speed=slowed>0?22.56:47,travelTime=Math.min(dt,h.travel/speed)
+v=mul(f,speed)
+p=add(p,v,travelTime);h.travel-=speed*travelTime
+if(h.travel<.001){
+releasePull()
+let rest=dt-travelTime
+p=add(add(p,v,rest),Y,-9.5*rest*rest);v=add(v,Y,-19*rest)}
+
+}else if(!h.on){
+h.on=true;h.r=len(sub(p,h.x))
+if(h.r<1||p[1]<floorY){hook=null;message('挂点过低')}
+}}}
+
+if(!h||h.auto||h.t<h.delay){
+p=add(p,slowed>0?[v[0]*.48,v[1],v[2]*.48]:v,dt)
+if(air&&!h&&!returning)p=add(p,Y,9.5*dt*dt)}
+// Unilateral rope constraint: remove only outward radial velocity.
+if(hook?.auto&&hook.on){
+let a=sub(p,hook.x),d=len(a)
+if(d>=hook.r){let u=unit(a);p=add(hook.x,u,hook.r);v=sub(v,mul(u,Math.max(0,dot(v,u))))}}
+if(hook?.auto&&hook.on&&p[1]<floorY){p[1]=floorY;v[1]=Math.max(0,v[1])}
+best=Math.max(best,p[1])
+
+
+
+// Keep both horizontal coordinates unchanged on every ordinary landing.
+let floor=ground(p)
+if(Number.isFinite(floor)&&!returning){
+let walking=wasGrounded&&!air
+if(walking||((!hook||hook.t<hook.delay)&&p[1]<=floor&&v[1]<=0&&prevY>=floor-1.12)){
+if(air&&floor===-1&&v[1]<-4)burst(p,ice,12)
+p[1]=floor;air=0;v=[v[0],0,v[2]]
+}else if(p[1]<floor&&prevY>=floor-1.12)p[1]=floor
+}else if(!Number.isFinite(floor))air=1
+if(live&&(inVoid(p)||inVoid(bot.x))){voidPoint(!inVoid(p));return}
+if(!live&&!returning&&air&&!hook&&v[1]<0&&p[1]<-8&&(!Number.isFinite(floor)||p[1]<floor-1.2)){
+returning=true;fadeTime=0}
+if(returning){
+let old=fadeTime;fadeTime+=dt
+sky=1-ease(fadeTime/.31)+ease((fadeTime-.48)/.73)
+stageAlpha=sky
+if(old<.38&&fadeTime>=.38){
+origin=[p[0]+v[0]*.36,0,p[2]+v[2]*.36]
+p[1]=26;if(live){bot.x=add(p,rad(yaw,19,4));bot.v=O;wake=[];trail=[];grace=1.4}v[1]=-13;shots=[];bits=[];hook=null;pending=false}
+if(fadeTime>=1.21){returning=false;fadeTime=0;sky=stageAlpha=1}
+}else{
+sky=1
+let goal=1-ease((H(radiusAt(p),p[1])-60)/48)
+stageAlpha+=clamp(goal-stageAlpha,-dt*3,dt*3)}
+
+camLift=clamp((camLift+(wasGrounded&&!air?prevY-p[1]:0))*Math.exp(-dt*16),-1.15,1.15)
+chase(dt)
+if(live&&!returning)recharge(karen?p:bot.x)
+for(let a of shots){
+
+a.t+=dt;a.x=add(a.x,a.f,dt*58);checkHit(a)
+if(a.small)continue
+for(let q of blocks.values()){
+if(q.fall||q.g<1)continue
+let m=closest(q,a.x,unit(a.blade),-len(a.blade),len(a.blade))
+if(m.d<q.s*1.12+.55&&sliceMesh(q,a,m)){
+
+q.fall=.001;burst(q.split.center,gold,50);burst(q.split.center,white,20);sound(190,33,.56);message('浮柱斩断　✦')}}
+}
+
+shots=shots.filter(a=>a.small?(!a.spent&&a.t<1.1):a.t<1.9)
+for(let [k,q] of blocks){if(q.fall){q.fall+=dt;if(q.fall>2.18){let z=spawn(q.i,q.j,q.l,true);z.g=0;blocks.set(k,z)}}else q.g=Math.min(1,q.g+dt/3.15)}
+for(let b of bits){b.x=add(b.x,b.u,dt);b.u=add(b.u,Y,-10*dt);b.t-=dt}bits=bits.filter(b=>b.t>0)
+}
+function spark(x,s,k){
+let a=add(x,R,s),b=add(x,U,s*.18),d=sub(x,R,s),e=sub(x,U,s*.18);quad(a,b,d,e,k);quad(add(x,U,s*1.35),add(x,R,s*.14),sub(x,U,s*1.35),sub(x,R,s*.14),k)}
+
+
+function tower(q){
+let axis=q.axis,side=unit(cross(axis,Math.abs(axis[1])>.95?X:Y)),up=cross(side,axis)
+let g=q.g,z=q.fall
+function piece(lo,hi){
+let cut=.5,origin=q.x,f=axis,u=side,v=up
+function center(a){return add(origin,f,(a-cut)*q.h)}
+function corner(i,t){let a=i*PI/2+.785,s=q.s*(1.05+.065*C(t*T*2));return add(add(center(t),u,s*C(a)),v,s*S(a))}
+for(let j=Math.floor(lo*q.m);j<q.m&&j/q.m<hi;j++){
+let a=Math.max(lo,j/q.m),b=Math.min(hi,(j+1)/q.m)
+let shade=Math.min(1,Math.pow(S(PI*(a+b)*.5)*1.3,2)),col=mul(rgb(q.k),shade),edge=mul(rgb(0xfc6550),shade*.77)
+for(let i=0;i<4;i++){
+let x=corner(i,a),y=corner(i,b),w=corner(i+1,b),d=corner(i+1,a)
+line(x,y,.14,col);line(x,d,.105,col);line(x,w,.072,col);line(d,y,.072,col)
+quad(x,d,add(d,f,.23),add(x,f,.23),j%3?col:edge)
+if(j%3===0)line(x,d,.064,edge)}
+rod(center(a),center(b),q.s*.48,mul(col,.27),q.s*.48,4)}
+}
+if(z){fallApart(q);return}
+if(g>=1){piece(0,1);return}
+regrow(q,side,up,piece)}
+// Clip the actual truss triangles against the plane swept by the curved blade.
+function sliceMesh(q,a,m){
+let start=n;tower(q)
+let faces=[[],[]],rim=[],normal=a.normal
+function dist(x){return dot(sub(x,m.z),normal)}
+function read(i){return [data[i],data[i+1],data[i+2]]}
+for(let i=start;i<n;i+=18){
+let vertices=[read(i),read(i+6),read(i+12)],color=read(i+3),d=vertices.map(dist)
+if(Math.min(...d)>=0||Math.max(...d)<=0){faces[+(d[0]+d[1]+d[2]>0)].push([...vertices,color]);continue}
+let out=[[],[]]
+for(let j=0;j<3;j++){
+let k=(j+1)%3,x=vertices[j],y=vertices[k]
+out[+(d[j]>=0)].push(x)
+if((d[j]>=0)!=(d[k]>=0)){
+let h=add(x,sub(y,x),d[j]/(d[j]-d[k]))
+rim.push(h);out[0].push(h);out[1].push(h)}}
+for(let k=0;k<2;k++)for(let j=2;j<out[k].length;j++)faces[k].push([out[k][0],out[k][j-1],out[k][j],color])}
+n=start
+if(rim.length<3||faces.some(x=>!x.length))return false
+let lateral=unit(a.blade)
+let pts=rim.map(p=>({p,x:dot(p,lateral),y:dot(p,a.f)})).sort((u,v)=>u.x-v.x||u.y-v.y)
+function hull(list){
+let h=[]
+for(let c of list){while(h.length>=2){
+let b=h[h.length-1],a=h[h.length-2]
+if((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)>1e-6)break
+h.pop()}h.push(c)}h.pop();return h}
+let edge=hull(pts).concat(hull(pts.reverse())).map(v=>v.p)
+if(edge.length<3)return false
+let center=mul(edge.reduce((a,b)=>add(a,b),O),1/edge.length)
+q.split={center,edge,faces,normal,pivot:lateral}
+return true}
+function fallApart(q){
+let {center,edge,faces,normal,pivot}=q.split,t=q.fall,d=Math.max(0,t-.22)
+for(let k=0;k<2;k++){
+let sign=k*2-1,ang=sign*d*d*.37,c=C(ang),s=S(ang)
+let location=add(add(center,normal,sign*(.04+3.9*t)),Y,-8*d*d)
+function move(x){let v=sub(x,center)
+return add(add(add(location,v,c),cross(pivot,v),s),pivot,dot(v,pivot)*(1-c))}
+for(let [a,b,c,col] of faces[k])tri(move(a),move(b),move(c),col)
+let glow=mul(rgb(0xff922e),Math.max(.28,1.9-t*1.55))
+for(let i=0;i<edge.length;i++){
+let a=move(edge[i]),b=move(edge[(i+1)%edge.length])
+tri(location,a,b,mul(glow,.54));line(a,b,.105,glow)}
+if(t<.24)spark(location,(.24-t)*5,white)}}
+function ease(x){x=clamp(x,0,1);return x*x*(3-2*x)}
+function mix3(a,b,t){return add(a,sub(b,a),t)}
+
+
+// Cache one layout per growth so frames and camera changes never reshuffle the facets.
+function pattern(q){
+let rows=[],count=0
+// Every plate has a separate baseline and independently displaced apex.
+// Use stratified proportions so broad, needle and obtuse shapes coexist.
+for(let j=-q.m;j<=q.m;j++){
+let row=[],total=j===0?1:4+Math.floor(r()*4)
+let order=Math.floor(r()*4),turn=r()*T
+for(let layer=0;layer<total;layer++){
+let center=j===0,base=layer===0
+let kind=(order+layer)%4
+let [w,h,skew]=[
+[1.32+.46*r(),.40+.32*r(),.15+.68*r()],
+[.32+.35*r(),1.38+.58*r(),.15+.85*r()],
+[.78+.45*r(),.65+.53*r(),1.1+.9*r()],
+[.84+.45*r(),1.04+.38*r(),.25+.52*r()]
+][kind]
+if(center){w=1.24;h=1.06;skew=.15+r()*.2}
+if(base&&!center){w=.99+.38*r();h=.89+.55*r();skew=.22+.97*r()}
+let apex=w*skew*(r()<.5?-1:1),tx=apex/3
+let verts=[[apex-tx,h],[-w-tx,-h*.5],[w-tx,-h*.5]]
+let size=center?2.68:base?2.3+.43*r():.85+1.45*r()
+let seed=turn+layer*2.4+r()*.48
+row.push({verts,size,seed,angle:center?0:T*r(),color:Math.floor(r()*7),
+offset:base?0:.56+1.26*r(),depth:base?0:.12+.13*layer+r()*.08,
+delay:r()*.018,cut:Array.from({length:3},()=>.24+.52*r())})
+count++}
+rows[j+q.m]=row}
+return {rows,count}}
+
+function regrow(q,u,v,piece){
+let layout=q.layout??=pattern(q)
+let g=q.g,axis=q.axis,tiers=q.m,crush=ease((g-.55)/.115),split=ease((g-.645)/.15)
+// The entire truss is revealed in one frame behind the disintegrating silhouettes.
+if(g>=.81)piece(0,1)
+let fade=ease((g-.76)/.21)
+if(fade>=1)return
+function plate(j,layer){
+let center=j===0,shape=layout.rows[j+tiers][layer],seed=shape.seed
+let start=center?0:.162+Math.abs(j)/tiers*.29+layer*.007+shape.delay
+let grow=ease((g-start)/(center?.086:.09))
+if(grow<=0)return
+let t=j/tiers,az=seed+.16,side=add(mul(R,C(az)),U,S(az))
+let dest=add(q.x,axis,q.h*.475*t*(1-.095*crush))
+let x=center?q.x:add(add(dest,side,q.s*shape.offset*(1-.94*crush)),F,-q.s*shape.depth*(1-.78*crush))
+let size=q.s*shape.size*grow*(1-.52*crush)
+let angle=shape.angle+(center?0:.26*(1-grow))
+function vertex(i){
+let [a,b]=shape.verts[i]
+return add(add(x,R,size*(a*C(angle)+b*S(angle))),U,size*(b*C(angle)-a*S(angle)))}
+let A=vertex(0),B=vertex(1),D=vertex(2)
+let col=rgb(center?0xff2339:[0xd41126,0xff3542,0x9d0920,0xbc1036,0xff573c,0x860e21,0xf41927][shape.color])
+if(g<.645){
+tri(A,B,D,col)
+for(let [a,b] of [[A,B],[B,D],[D,A]])line(a,b,.038*grow,center?0xffdda3:0xff8d77)
+return}
+let L=mix3(A,B,shape.cut[0]),M=mix3(B,D,shape.cut[1]),N=mix3(D,A,shape.cut[2])
+for(let [k,points] of [[A,L,N],[B,M,L],[D,N,M],[L,M,N]].entries()){
+let mid=mul(add(add(points[0],points[1]),points[2]),1/3)
+let a=seed+k*2.26
+let dir=add(mul(R,S(a)),U,C(a))
+let loss=ease((g-.716-.086*C(a))/.165)
+if(loss>=1)continue
+let drift=add(add(mid,dir,q.s*split*(.6+.61*S(a*3))),U,-loss*2)
+let shard=points.map(pt=>add(drift,sub(pt,mid),1-loss))
+tri(...shard,mul(col,(1+.42*split)*(1-loss)))
+line(shard[0],shard[1],.04*(1-loss),0xff8a60)}}
+plate(0,0)
+for(let i=1;i<=tiers;i++)for(let j of [-i,i])for(let layer=0;layer<layout.rows[j+tiers].length;layer++)plate(j,layer)
+}
+
+function knife(a,f,u){
+let b=add(a,f,.17),j=add(b,f,.22)
+rod(a,b,.023,navy);rod(add(b,u,-.11),add(b,u,.11),.025,gold)
+quad(b,add(j,u,.064),add(b,f,.52),sub(j,u,.064),white)
+line(b,add(b,f,.5),.012,ice);spark(a,.055,ice)}
+
+let live=false,hunter=true,score=[0,0],sec=24,grace=0,finished=false
+let slowed=0,boost=0,stock=3,energy=3,dashDir=O
+const touching=new Set()
+// Test the character's vertical body segment against the oriented truss envelope.
+function overlaps(q,pos,pad){
+let d=sub(add(pos,Y,.89),q.x),f=q.axis,z=dot(d,f)
+if(Math.abs(z)>q.h*.5+1+pad||dot(d,d)-z*z>(q.s*1.12+1.1+pad)**2)return false
+let u=unit(cross(f,Math.abs(f[1])>.95?X:Y)),w=cross(u,f)
+let width=q.s*(1.05+.065*C(z/q.h*T*2))*Math.SQRT1_2+.24+pad
+let low=-.69,high=.69
+for(let [axis,extent] of [[f,q.h*.5+.2+pad],[u,width],[w,width]]){
+let offset=dot(d,axis),slope=axis[1]
+if(Math.abs(slope)<1e-7){if(Math.abs(offset)>extent)return false;continue}
+let a=(-extent-offset)/slope,b=(extent-offset)/slope
+low=Math.max(low,Math.min(a,b));high=Math.min(high,Math.max(a,b))
+if(low>high)return false}
+return true}
+function recharge(pos){
+for(let q of touching)if(q.fall||!overlaps(q,pos,.06))touching.delete(q)
+for(let q of blocks.values()){
+if(q.fall||q.g<1||touching.has(q)||!overlaps(q,pos,0))continue
+touching.add(q)
+if(stock===3)continue
+stock++
+if(karen){burst(add(pos,Y),gold,12);sound(580,1160,.18);message('突刺 +1　✦　'+stock+'/3')}}}
+
+let bot,trail=[],wake=[],clock=0
+function resetLeg(){
+sec=24;grace=1.6;boost=0;slowed=0;stock=3;touching.clear();energy=3;trail=[];wake=[]
+bot={x:add(p,rad(yaw,14,2)),v:O,dir:yaw+PI,cd:.35,dash:0,aim:O,stun:0,rope:null,fire:3.5,warning:0,slow:0}
+shots=[]}
+function choose(k){
+if(k!==karen||finished){karen=k;live=false;finished=false;score=[0,0];hunter=true;home();battle=false;resetLeg();go.textContent='进入舞台　▷';report.textContent=''}
+hi.classList.toggle('chosen',!k);ka.classList.toggle('chosen',k)
+hero.innerHTML=k?'✦　KAREN　<small>愛城華恋</small>':'✦　HIKARI　<small>神楽ひかり</small>'
+guide.innerHTML=k?'<b>空格</b>　踏空连跳，按住滑翔　 ·　 <b>右键</b>　突刺 ×3，穿过浮柱回 1 次':'<b>右键</b>　按住牵引　 ·　 <b>空格</b>　空中瞄准摆荡'}
+hi.onclick=()=>choose(false);ka.onclick=()=>choose(true)
+resetLeg();choose(false)
+function jumpStar(){
+if(returning||energy<1){message('踏空恢复中');return}
+energy--;air=1;boost=0;v=[v[0]*.72,22,v[2]*.72]
+burst(p,gold,20);sound(430,1220)}
+function rush(){
+if(returning||boost>0)return
+if(stock<=0){message('突刺耗尽　·　穿过浮柱恢复');return}
+stock--
+camera();dashDir=F.slice()
+if(!air&&dashDir[1]<.28)dashDir=unit([F[0],.42,F[2]])
+air=1;boost=.27;v=mul(dashDir,54)
+burst(p,red,18);sound(830,130)}
+function inVoid(x){return x[1]<-8}
+function voidPoint(player){
+point(player,true)
+if(finished)return
+let remaining=stock,jumps=energy
+home();resetLeg();stock=remaining;energy=jumps;grace=2.1
+bits=[];keys={};battle=true
+message((player?'AI 落入虚空　·　玩家 +1':'玩家落入虚空　·　AI +1')+(hunter?'　✦　你追捕':'　✦　你逃脱'))
+}
+function point(player,voidFall=false){
+if(!live||(!voidFall&&grace>0))return
+score[player?0:1]++;sound(player?480:340,player?1550:90,.48);burst(bot.x,gold,38)
+if(Math.max(...score)>=5){
+finished=true;live=false;report.textContent=(voidFall?(player?'AI 落空 · ':'玩家落空 · '):'')+(player?'追逐胜利':'追逐结束')+'　'+score.join(' : ')
+document.exitPointerLock();pause();go.textContent='再演　▷';return}
+hunter=!hunter;grace=2.1;sec=24;slowed=bot.slow=0;bot.warning=0;bot.fire=3;bot.stun=0;bot.dash=0;bot.cd=.12;bot.rope=null
+let f=unit(sub(bot.x,p));bot.v=add(mul(f,24),Y,7)
+for(let a of shots)a.spent=true
+message((player?'你得分':'对手得分')+(hunter?'　✦　轮到你追击':'　✦　轮到你逃脱'))}
+function checkHit(a){
+if(!live||grace>0||a.spent||returning)return
+let target=add(a.enemy?p:bot.x,Y,1),delta=sub(target,a.x)
+let near=add(a.x,a.blade,clamp(dot(delta,a.blade)/dot(a.blade,a.blade),-1,1))
+if(len(sub(target,near))>1.38)return
+a.spent=true
+if(a.small){
+if(a.enemy===true&&hunter){slowed=.55;burst(target,ice,10);message('受阻　·　减速')}
+else if(!a.enemy&&!hunter){bot.slow=.55;bot.v=mul(bot.v,.48);bot.dash=0;burst(target,ice,10);message('追兵减速　✦')}
+return}
+if(a.enemy){if(!hunter)point(false)}
+else if(hunter)point(true)
+else{bot.v=add(mul(a.f,26),Y,6);bot.stun=.82;bot.warning=bot.dash=0;bot.rope=null;message('击退　✦')}}
+function chase(dt){
+if(!live||returning||finished)return
+clock+=dt
+let b=bot,rel=sub(p,b.x),dist=len(rel),dir=unit(rel)
+if(grace>0)grace=Math.max(0,grace-dt)
+else{sec-=dt;if(sec<=0){point(!hunter);return}
+if(dist<2.6){point(hunter);return}}
+b.slow=Math.max(0,b.slow-dt);b.cd-=dt;b.stun-=dt;b.fire-=dt;b.dash-=dt
+let side=unit(cross(Y,dir)),escape=unit(add(mul(dir,-1),side,S(clock*2.2)*1.7))
+let pursuit=unit(add(rel,v,clamp(dist*.012,.05,.45)))
+let desired=hunter?escape:pursuit
+if(hunter){
+let high=air?clamp(p[1]+7+S(clock*1.85)*8,5,1e6):6+S(clock*1.6)*3
+let drift=dist>32?dir:dist>21?side:escape
+desired=unit([drift[0],clamp((high-b.x[1])*.17,-1,1),drift[2]])}
+let speed=hunter?(dist>33?11:air?17:8):clamp(11+dist*.65,12,56)
+if(grace>1.25)desired=mul(dir,-1)
+if(b.stun<=0){
+if(b.cd<=0){
+b.cd=hunter?1.65:1.03;b.aim=desired;b.dash=karen?.43:0;b.rope=null
+if(!karen&&stock>0&&(!hunter||dist<23)){b.dash=.23;stock--}
+if(karen){
+let best=-1
+for(let q of blocks.values()){
+if(q.fall||q.g<1)continue
+let d=sub(q.x,b.x),l=len(d)
+if(l<7||l>73)continue
+let quality=dot(unit(d),desired)-l*.002
+if(quality>best){best=quality;b.rope=q}}
+if(best<.45)b.rope=null
+if(b.rope)b.aim=unit(add(desired,unit(sub(b.rope.x,b.x)),.85))
+}else burst(b.x,0xff6261,9)}
+if(b.rope?.fall)b.rope=null
+let lunging=b.dash>0&&(b.rope||!karen)&&(!hunter||dist<23)
+let velocity=lunging?mul(b.aim,hunter?29:47):mul(desired,speed)
+b.v=mix3(b.v,b.slow>0?mul(velocity,.48):velocity,1-Math.exp(-dt*(lunging?16:5)))
+if(hunter&&grace<=0&&b.fire<=0&&dist<29){
+let f=unit(add(rel,v,dist/58)),r=unit(cross(Math.abs(f[1])>.97?X:Y,f))
+shots.push({enemy:true,small:true,x:add(b.x,Y,1),f,r,u:cross(f,r),blade:mul(r,1.65),s:1.65,t:0});b.fire=4.5}
+if(!hunter&&grace<=0&&b.fire<=0&&dist<41){
+b.warning=1;b.fire=4.4;b.shot=unit(add(rel,v,.24))}
+if(b.warning>0&&(b.warning-=dt)<=0){
+let f=b.shot,r=unit(cross(Y,f)),u=cross(f,r)
+shots.push({enemy:true,blade:mul(r,2.65),normal:u,x:add(b.x,Y,1),f,r,u,t:0,s:2.65})
+sound(650,120)}}
+if(b.stun>0&&!Number.isFinite(ground(b.x)))b.v=add(b.v,Y,-19*dt)
+b.x=add(b.x,b.v,dt)
+if(inVoid(b.x)){voidPoint(true);return}
+let min=ground(b.x)
+if(b.x[1]<min){b.x[1]=min;b.v[1]=Math.max(0,b.v[1])}
+b.dir=Math.atan2(hunter?b.v[0]:rel[0],hunter?b.v[2]:rel[2])
+if(!wake.length||len(sub(b.x,wake[0]))>.55){wake.unshift(b.x);wake.length=Math.min(12,wake.length)}
+if(!trail.length||len(sub(p,trail[0]))>.48){trail.unshift(p.slice());trail.length=Math.min(10,trail.length)}}
+function drawChase(){
+if(!live||returning)return
+let b=bot
+body(b.x,b.v,b.dir,rad(b.dir+PI/2,1),true,false,1,clock*9,null,false,0,!karen)
+if(b.dash>0&&b.rope)line(add(b.x,Y,1.18),b.rope.x,.034,ice)
+if(b.warning>0){let x=add(b.x,Y,1);line(x,add(x,b.shot,45),.033,0xff5656);spark(x,.6,gold)}
+for(let [path,color] of [[wake,karen?ice:0xff5268],[trail,gold]]){
+if(path===trail&&(!karen||!air||first||!battle))continue
+for(let i=1;i<path.length;i++)if(len(sub(path[i],path[i-1]))<4)line(add(path[i-1],Y,.8),add(path[i],Y,.8),.074*(1-i/path.length),color)}}
+function duelHud(){
+duel.hidden=!active||!live;foe.hidden=!active||!live||returning
+motor.textContent=active&&battle&&karen?'踏空 '+('✦'.repeat(Math.floor(energy)))+('◇'.repeat(3-Math.floor(energy)))+'　突刺 '+('◆'.repeat(stock))+('◇'.repeat(3-stock))+'　'+stock+'/3':''
+if(!active||!live)return
+leftName.textContent=karen?'爱城华恋':'神乐光'
+rightName.textContent=karen?'神乐光':'爱城华恋'
+leftRole.textContent='玩家 · '+(hunter?'追捕':'逃脱')
+rightRole.textContent='AI · '+(hunter?'逃脱':'追捕')
+leftTeam.classList.toggle('gold',hunter);rightTeam.classList.toggle('gold',!hunter)
+leftScore.textContent=score[0];rightScore.textContent=score[1]
+legTime.textContent=grace>0?'换位 '+grace.toFixed(1):sec.toFixed(1)+' s'
+let d=sub(add(bot.x,Y,2.5),eye),z=dot(d,F),w=innerWidth/2,h=innerHeight/2
+let x=dot(d,R),y=-dot(d,U)
+if(z<=0&&Math.abs(x)+Math.abs(y)<.01)x=1
+let scale=h*1.56/Math.max(.001,z)
+x*=scale;y*=scale
+let k=Math.max(Math.abs(x)/(w-78),Math.abs(y)/(h-82)),off=k>1||z<=0
+if(off){x/=k||1;y/=k||1}
+foe.style.left=w+x+'px';foe.style.top=h+y-(off?0:19)+'px'
+arrow.textContent=off?'▲':'⌄';arrow.style.transform=off?'rotate('+(Math.atan2(y,x)+PI/2)+'rad)':''
+tag.textContent=(bot.warning>0?'⚠ 斩击':karen?'神乐光':'华恋')+'　'+len(sub(p,bot.x)).toFixed(1)+' m'}
+function actor(){body(p,v,yaw,R,battle,first,air,walk,hook,charging,flash,karen)}
+function body(p,v,yaw,R,battle,first,air,walk,hook,charging,flash,karen){
+let forward=rad(yaw,1),P=(x,y,z)=>add(add(add(p,R,x),Y,y),forward,z),hair=karen?0x803826:0x151b37,skin=0xffd9c7,run=air?.58:S(walk)*Math.min(1,len(v)/5),suit=battle?(karen?0xd72640:0x214597):0xf6f5ed
+let hand=P(.36,.89,.05)
+if(!first){
+if(!air)rod(P(0,.021,0),P(0,.024,0),.32,0x626e8d,.32,24)
+for(let i of [-1,1]){
+let knee=P(i*.103,.46,.21*i*run+.04),ankle=P(i*.114,.105,.39*i*run-(air?.2:0))
+rod(P(i*.089,.84,0),knee,.094,skin,.068,10)
+rod(knee,ankle,.072,battle?white:navy,.049,10)
+rod(add(knee,Y,-.05),knee,.074,battle?gold:navy)
+rod(ankle,add(add(ankle,forward,.138),Y,-.05),.07,battle?(karen?red:0x244ea4):0x301f29,.055,9)
+}
+rod(P(0,.87,0),P(0,1.28,0),.158,suit,.217,12)
+rod(P(0,1.26,0),P(0,1.46,0),.075,skin)
+for(let i=0;i<24;i++){let a=T*i/24,b=a+T/24,d=i%2?.324:.298
+let skirt=(t,h,s)=>add(P(0,h,0),rad(t+yaw,s))
+quad(skirt(a,.68,d),skirt(b,.68,.622-d),skirt(b,.97,.164),skirt(a,.97,.164),battle&&karen?(i%2?0x801a2c:0xba1f3d):(i%2?navy:0x253975))
+line(skirt(a,.702,d+.003),skirt(b,.702,.625-d),.009,battle?gold:white)}
+rod(P(0,.94,0),P(0,1,0),.18,battle?gold:navy)
+for(let i of [-1,1]){
+let a=P(i*.21,1.25,0),e=P(i*.31,1.06,-.03),h=P(i*.32,.89,-i*run*.2+.08)
+if(i==1&&hook){let f=unit(sub(hook.x,a));e=add(a,f,.27);h=add(a,f,.54)}
+if(i==1&&charging){e=P(.43,1.26,-.15);h=P(.55,1.43,-.23)}
+rod(a,e,.088,suit,.062,9);rod(e,h,.062,suit,.045,9);rod(h,add(h,Y,-.09),.056,skin,.04)
+rod(add(h,Y,.014),add(h,Y,.068),.06,battle?gold:navy)
+if(i==1)hand=h
+if(battle){rod(add(a,Y,-.03),add(a,Y,.062),.113,gold,.107,10)
+quad(P(i*.22,1.28,-.03),P(0,1.31,-.16),P(0,.67,-.38),P(i*.38,.77+.05*S(time*4),-.33),red)
+line(P(i*.22,1.28,-.04),P(i*.38,.77+.05*S(time*4),-.34),.015,gold)}
+}
+rod(P(0,1.345,.048),P(0,1.62,.048),.133,skin,.19,16)
+rod(P(0,1.49,0),P(0,1.68,0),.212,hair,.197,18)
+rod(P(0,1.68,0),P(0,1.775,0),.198,hair,.108,18)
+rod(P(0,1.775,0),P(0,1.797,0),.11,hair,.012,18)
+for(let i of [-1,1]){
+rod(P(.069*i,1.465,.176),P(.069*i,1.508,.183),.016,karen?0xa62337:navy)
+rod(P(.064*i,1.493,.198),P(.064*i,1.504,.198),.006,white)}
+if(karen){
+for(let j=-7;j<=7;j++){
+let x=j*.028,offset=j*j*.0028
+rod(P(x,1.62,-.14+offset),P(x*1.14,1.4,-.16+offset),.064,j%2?hair:0x9a4831,.053)
+rod(P(x*1.14,1.4,-.16+offset),P(x*1.25,1.29+.045*S(j*4),-.2+offset),.055,hair,.006)}
+for(let i of [-1,1])tri(P(-.18,1.6,-.16),P(-.18+i*.115,1.68,-.22),P(-.18+i*.095,1.54,-.22),red)
+rod(P(-.18,1.58,-.185),P(-.18,1.63,-.185),.034,gold)
+}else{
+for(let j=-6;j<=6;j++){
+let x=j*.031,y=.83+Math.abs(j)*.046+.04*S(time*3+j),z=-.27-(air?.29:0)
+let a=P(x,1.62,-.15+.002*j*j),b=P(x*1.14,1.27,-.204+.001*j*j),d=P(x*1.43+.038*S(time*2+j*.3),y,z)
+rod(a,b,.062,j%2?hair:0x20294d,.048);rod(b,d,.048,j%2?hair:0x20294d,.005)}
+for(let i of [-1,1]){line(P(.11,1.61+i*.045,-.21),P(.185,1.61-i*.045,-.165),.013,ice)}
+}
+if(battle){for(let j=0;j<5;j++)line(P(-.11+j*.055,1.747,-.123),P(-.14+j*.07,1.86+(j%2?0:.05),-.127),.028,gold);line(P(-.14,1.78,-.13),P(.14,1.78,-.13),.029,gold)}
+}else{
+hand=add(add(add(eye,F,.55),R,.29),U,-.24)
+rod(add(add(eye,R,.32),U,-.37),hand,.059,suit,.041);rod(hand,add(hand,F,.09),.046,skin)}
+if(hook){let f=unit(sub(hook.x,hand)),a=add(hand,sub(hook.x,hand),Math.min(1,hook.t/hook.delay))
+line(hand,a,.016,ice);knife(add(a,f,-.4),f,U);spark(a,.22,white)}
+else if(battle&&karen){
+let dir=first?unit(add(U,F,.52)):unit(add(add(R,Y,.37),forward,.48)),side=first?R:Y
+let guard=add(hand,dir,.19),tip=add(guard,dir,1.16)
+rod(hand,guard,.03,red);rod(add(guard,side,-.14),add(guard,side,.14),.027,gold)
+rod(guard,tip,.054,white,.002,5);line(guard,tip,.012,gold)
+}else if(battle)knife(hand,first?unit(add(U,F,.5)):unit(add(R,Y,-.74)),first?R:Y)
+if(charging){spark(hand,.06+charge*.14,ice);for(let i=0;i<15;i++)spark(add(hand,rad(i+time*6,.32*(1-charge*.6),S(i+time)*.18)),.03,white)}
+if(flash>0){for(let i=0;i<6;i++)ring(add(p,Y,(1-flash)*2.6-i*.15),.44+flash*(i*.24+.5),.033,i%2?ice:gold,48)}
+}
+
+function navigation(){
+let dist=len(sub(origin,p))
+alt.innerHTML='<small>高度　</small>'+p[1].toFixed(1)+' m<br><small>最高 '+best.toFixed(1)+' m　·　舞台 '+dist.toFixed(1)+' m</small>'
+marker.hidden=!active||(!air&&radiusAt(p)<=13)||sky<.2||dist<3
+if(marker.hidden)return
+let d=sub(add(origin,Y,.12),eye),z=dot(d,F),x=dot(d,R),y=-dot(d,U)
+let w=innerWidth*.5,h=innerHeight*.5,scale=h*1.56/Math.max(.01,z)
+x*=scale;y*=scale
+if(z<=0&&Math.abs(x)+Math.abs(y)<1)y=h
+let bound=Math.max(Math.abs(x)/Math.max(1,w-82),Math.abs(y)/Math.max(1,h-85))
+let off=bound>1||z<=0
+if(off){x/=bound||1;y/=bound||1}
+pointer.textContent=off?'▲':'◇'
+pointer.style.transform=off?'rotate('+(Math.atan2(y,x)+PI/2)+'rad)':''
+marker.style.left=(w+x)+'px';marker.style.top=(h+y+11)+'px'
+range.textContent='舞台　'+dist.toFixed(1)+' m'}
+function render(){
+camera();G.clearColor(.008*sky,.011*sky,.038*sky,1);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT)
+for(let [k,a] of Object.entries({R,U,F,eye}))uni(k,...a)
+uni('time',time);uni('aspect',c.width/c.height)
+function fade(t){t=clamp(t,0,1);return t*t*(3-2*t)}
+let stageLight=stageAlpha,skyLight=fade(sky)
+if(stageLight>0){uni("visibility",stageLight);uni("eye",...sub(eye,origin));uni("cutaway",first?0:3.95);draw(stage);uni("cutaway",0);
+for(let [x,j] of stars)spark(x,.015+.115*Math.pow(.5+.5*S(time*3+j*53),8),j>5?white:ice)
+flush();uni("eye",...eye)}
+uni("visibility",skyLight)
+let back=add(eye,F,150),u=mul(U,110),h=mul(R,110*c.width/c.height)
+quad(add(add(back,u),h),add(sub(back,u),h),sub(sub(back,u),h),sub(add(back,u),h),0x030410)
+for(let [x,j] of dust)spark(add(x,[p[0],p[1],p[2]]),.025+.04*C(j+time),0x648dcf)
+for(let q of blocks.values()){let d=sub(q.x,eye);if(dot(d,F)>len(d)*.33-28&&len(d)<106)tower(q)}
+for(let b of bits)spark(b.x,b.t*.105,b.k)
+for(let a of shots)for(let i=-20;i<20;i++){
+function arc(j,z){return add(add(add(a.x,a.blade,j/20),a.f,z-j*j*.00055*a.s),a.u,0)}
+if(a.small){let tint=(a.enemy?!karen:karen)?0xff7c85:ice
+quad(arc(i,0),arc(i+1,0),arc(i+1,-.4),arc(i,-.4),tint);line(arc(i,0),arc(i+1,0),.048,white);continue}
+quad(arc(i,0),arc(i+1,0),arc(i+1,-1.4),arc(i,-1.4),(a.enemy?!karen:karen)?0xe83749:0x279dea);line(arc(i,0),arc(i+1,0),.13,white);line(arc(i,-.6),arc(i+1,-.6),.09,ice);line(arc(i,-1.7),arc(i+1,-1.7),.055,ice)}
+drawChase();flush();uni("visibility",1);actor();flush();duelHud()
+function flush(){if(!n)return
+G.bindBuffer(G.ARRAY_BUFFER,dynamic);G.bufferData(G.ARRAY_BUFFER,data.subarray(0,n),G.DYNAMIC_DRAW);draw([dynamic,n/6]);n=0}
+let focus=battle&&!karen&&target()
+aim.style.background=focus?'#62ffff':'transparent'
+aim.style.boxShadow=focus?'0 0 10px #68ffff,0 0 0 3px #6cfaff55':'0 0 6px #55dfff'
+navigation()
+mode.textContent=(battle?'✦  舞台装束':'◇  圣翔制服')+(hook?hook.auto?'　/　摆荡':'　/　牵引':charging?'　/　蓄力':'')
+hud.hidden=!battle||!active;diamond.toggleAttribute('hidden',!charging)
+let amt=charging?fraction():0
+readout.textContent=Math.floor(amt*100)+'%'
+fillBar.style.transform='scaleX('+amt+')'
+edge.setAttribute('stroke-dashoffset',100-amt*100)
+}
+function resize(){let s=Math.min(devicePixelRatio,1600/innerWidth);c.width=innerWidth*s;c.height=innerHeight*s;G.viewport(0,0,c.width,c.height)}
+onresize=resize;resize()
+let last=performance.now()
+function frame(now){let dt=Math.min(.08,(now-last)/1000);last=now;time+=dt
+if(active){mouseStep(dt);camera();populate();while(active&&dt>0){let h=Math.min(.006,dt);step(h);dt-=h}}
+render();requestAnimationFrame(frame)}
+frame(last)
+</script></html>
+
+
+
+
